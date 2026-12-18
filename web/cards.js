@@ -498,6 +498,7 @@ export class Dashboard {
     this.readout(ros, k('util'), 'busy');
     this.readout(ros, k('temp'), 'temperature');
     this.readout(ros, k('power'), 'power');
+    this.readout(ros, k('power_limit'), 'power limit');
     this.readout(ros, k('ppt'), 'SoC package (CPU + GPU)');
     this.readout(ros, k('clock_gr'), 'core clock');
     this.readout(ros, k('clock_mem'), 'memory clock');
@@ -551,6 +552,15 @@ export class Dashboard {
       max: 100,
       height: 110,
       series: [{ keys: [k('util')], label: 'Busy', color: '--s1' }, ...extra],
+    });
+    this.chart(p, {
+      unit: 'W',
+      minTop: 10,
+      height: 110,
+      series: [
+        { keys: [k('power')], label: 'Power', color: '--s1' },
+        { keys: [k('power_limit')], label: 'Power limit', color: '--s3', dash: true },
+      ],
     });
 
     if (nvidia) {

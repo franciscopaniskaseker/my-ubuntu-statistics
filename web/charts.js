@@ -197,7 +197,7 @@ function loop(ts) {
 }
 
 export class Chart {
-  // cfg: { series: [{keys, label, color}], unit, min, max (number|fn|null),
+  // cfg: { series: [{keys, label, color, dash}], unit, min, max (number|fn|null),
   //        stacked, height, lagSec: fn, title }
   constructor(host, cfg) {
     this.cfg = { min: 0, max: null, stacked: false, height: 140, ...cfg };
@@ -274,7 +274,8 @@ export class Chart {
       series.push({
         label: s.label,
         stroke: colors[i],
-        width: 2,
+        width: s.dash ? 1.5 : 2,
+        dash: s.dash ? [5, 4] : undefined,
         fill: stacked ? alpha(colors[i], 0.28) : single ? alpha(colors[i], 0.1) : undefined,
         paths: history ? undefined : spline,
         points: { show: false },

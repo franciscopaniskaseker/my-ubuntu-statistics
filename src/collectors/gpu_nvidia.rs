@@ -129,11 +129,11 @@ pub fn run_with_timeout(cmd: &Path, args: &[&str], timeout: Duration) -> std::io
 pub struct SmiRow {
     pub addr: String,
     pub name: String,
-    pub vals: [Option<f64>; 9],
+    pub vals: [Option<f64>; 10],
     pub pstate: Option<String>,
 }
 
-const SMI_FIELDS: &str = "pci.bus_id,name,utilization.gpu,utilization.memory,memory.used,memory.total,temperature.gpu,power.draw,clocks.gr,clocks.mem,fan.speed,pstate";
+const SMI_FIELDS: &str = "pci.bus_id,name,utilization.gpu,utilization.memory,memory.used,memory.total,temperature.gpu,power.draw,clocks.gr,clocks.mem,fan.speed,enforced.power.limit,pstate";
 
 /// Normalize "00000000:01:00.0" to "0000:01:00.0".
 fn norm_bus_id(s: &str) -> String {
@@ -148,11 +148,11 @@ pub fn parse_smi(s: &str) -> Vec<SmiRow> {
     s.lines()
         .filter_map(|l| {
             let f: Vec<&str> = l.split(',').map(|x| x.trim()).collect();
-            if f.len() < 12 {
+            if f.len() < 13 {
                 return None;
             }
             let num = |x: &str| x.parse::<f64>().ok().filter(|v| v.is_finite());
-            let mut vals = [None; 9];
+            let mut vals = [None; 10];
             for (i, v) in vals.iter_mut().enumerate() {
                 *v = num(f[2 + i]);
             }
@@ -160,7 +160,7 @@ pub fn parse_smi(s: &str) -> Vec<SmiRow> {
                 addr: norm_bus_id(f[0]),
                 name: f[1].to_string(),
                 vals,
-                pstate: Some(f[11].to_string()).filter(|p| p.starts_with('P')),
+                pstate: Some(f[12].to_string()).filter(|p| p.starts_with('P')),
             })
         })
         .collect()
@@ -508,7 +508,7 @@ impl GpuNvidia {
         if !row.name.is_empty() {
             self.names.insert(gpu.addr.clone(), row.name.clone());
         }
-        let meta: [(&str, &str, &'static str, f64); 9] = [
+        let meta: [(&str, &str, &'static str, f64); 10] = [
             ("util", "GPU load", "%", 1.0),
             ("mem_util", "Memory controller", "%", 1.0),
             ("vram_used", "VRAM used", "B", 1048576.0),
@@ -518,6 +518,7 @@ impl GpuNvidia {
             ("clock_gr", "Core clock", "MHz", 1.0),
             ("clock_mem", "Memory clock", "MHz", 1.0),
             ("fan", "Fan", "%", 1.0),
+            ("power_limit", "Power limit", "W", 1.0),
         ];
         for (i, (metric, label, unit, scale)) in meta.iter().enumerate() {
             if let Some(v) = row.vals[i] {
@@ -699,12 +700,13 @@ mod tests {
 
     #[test]
     fn smi_parse() {
-        let s = "00000000:01:00.0, NVIDIA Example Laptop GPU, 16, 9, 740, 8151, 58, 16.14, 510, 405, [N/A], P8\n";
+        let s = "00000000:01:00.0, NVIDIA Example Laptop GPU, 16, 9, 740, 8151, 58, 16.14, 510, 405, [N/A], 85.00, P8\n";
         let r = parse_smi(s);
         assert_eq!(r.len(), 1);
         assert_eq!(r[0].addr, "0000:01:00.0");
         assert_eq!(r[0].vals[0], Some(16.0));
         assert_eq!(r[0].vals[8], None);
+        assert_eq!(r[0].vals[9], Some(85.0));
         assert_eq!(r[0].pstate.as_deref(), Some("P8"));
     }
 

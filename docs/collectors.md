@@ -115,7 +115,8 @@ between different devices.
   - `extra` (per GPU): the processes using the GPU. Each entry has the pid,
     name (from `/proc/<pid>/comm`), compute/graphics type, GPU memory and
     the latest SM, memory, encoder and decoder utilization.
-  - The `nvidia-smi` fallback provides only the basic figures.
+  - The `nvidia-smi` fallback provides only the basic figures: load,
+    memory, temperature, power, power limit, clocks, fan and P-state.
 - **NVML.** It is loaded at run time. A missing library, a driver/library
   version mismatch (after a driver update) or a driver that is not loaded
   makes the collector use `nvidia-smi` and retry NVML every 5 minutes. See
